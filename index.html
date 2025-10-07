@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nhịp thở dịu êm</title>
+  <meta name="description" content="Game HTML nhẹ nhàng giúp thư giãn trước khi đi ngủ: thở theo vòng tròn, không điểm số, không áp lực." />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <style>
+    :root {
+      --bg1: #0b1020;
+      --bg2: #141a2e;
+      --glow: 180, 180, 255;
+      --text: #d7dcff;
+      --muted: #9aa3c7;
+      --accent: #a7b7ff;
+      --card: #11162a80;
+      --ring: #a8c7ff;
+      --good: #9fe3c3;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg1: #e9eefb;
+        --bg2: #dfe7fb;
+        --text: #1a2141;
+        --muted: #4a568a;
+        --card: #ffffffa6;
+        --ring: #5a7df2;
+        --accent: #5a7df2;
+        --good: #35a680;
+      }
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background: radial-gradient(1200px 800px at 70% 10%, var(--bg2), var(--bg1));
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .wrap {
+      min-height: 100%;
+      display: grid;
+      grid-template-rows: 1fr auto;
+    }
+
+    .stage {
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Subtle floating particles */
+    .particle {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(var(--glow), 0.08);
+      filter: blur(1px);
+      animation: float var(--dur, 18s) ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes float {
+      0%,100%{ transform: translateY(0) translateX(0) scale(1)}
+      50%{ transform: translateY(-20px) translateX(5px) scale(1.05)}
+    }
+
+    .card {
+      width: min(560px, 92vw);
+      backdrop-filter: blur(8px) saturate(1.2);
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.06);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.35), 0 0 80px rgba(var(--glow), 0.05);
+      border-radius: 20px;
+      padding: 22px 20px 14px;
+    }
+
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      letter-spacing: .3px;
+    }
+
+    .circleBox {
+      display: grid;
+      place-items: center;
+      padding: 14px 0 8px;
+    }
+
+    .circle {
+      width: clamp(180px, 42vmin, 320px);
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      position: relative;
+      background: radial-gradient(60% 60% at 50% 35%, rgba(var(--glow), .15), rgba(var(--glow), .06), transparent 70%),
+                  conic-gradient(from 0turn, rgba(var(--glow),.12), rgba(var(--glow),.35), rgba(var(--glow),.12));
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.06) inset,
+                  0 0 60px rgba(var(--glow),0.15) inset,
+                  0 0 80px rgba(var(--glow),0.15);
+      display: grid;
+      place-items: center;
+      transition: transform .9s ease, filter .6s ease;
+    }
+
+    .pulse {
+      position: absolute;
+      inset: -12px;
+      border-radius: 50%;
+      border: 2px solid rgba(var(--glow), .2);
+      animation: breathe 8s ease-in-out infinite;
+      filter: drop-shadow(0 0 10px rgba(var(--glow), .12));
+      pointer-events: none;
+    }
+
+    @keyframes breathe {
+      0% { transform: scale(.88); opacity: .7 }
+      25%{ transform: scale(1.04); opacity: .95 }
+      50%{ transform: scale(1.08); opacity: 1 }
+      75%{ transform: scale(1.02); opacity: .9 }
+      100%{ transform: scale(.88); opacity: .7 }
+    }
+
+    .cue {
+      font-size: clamp(20px, 3.2vmin, 28px);
+      line-height: 1.3;
+      letter-spacing: .4px;
+      text-align: center;
+      color: var(--text);
+      text-shadow: 0 1px 0 rgba(0,0,0,0.15);
+      min-height: 2.2em;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .controls .row { display: contents; }
+
+    .btn, select, .toggle {
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 14px;
+      letter-spacing: .2px;
+      cursor: pointer;
+      transition: transform .08s ease, background .2s ease, border-color .2s ease;
+    }
+
+    .btn:hover, select:hover, .toggle:hover { background: rgba(255,255,255,0.1) }
+    .btn:active { transform: scale(.98) }
+
+    .full {
+      grid-column: 1 / -1;
+    }
+
+    .hint { color: var(--muted); font-size: 12px; text-align: center; margin-top: 10px }
+
+    .footer {
+      color: var(--muted);
+      text-align: center;
+      font-size: 12px;
+      padding: 14px 0 22px;
+    }
+
+    .ringDot { position: absolute; width: 10px; height: 10px; background: var(--ring); border-radius: 50%; box-shadow: 0 0 0 6px rgba(168,199,255,0.08) }
+
+    .score { text-align:center; color: var(--good); font-size: 13px; min-height: 1.2em }
+	
+	/* ==== Mobile-first enhancements (đặt ở cuối file) ==== */
+
+/* Điện thoại nhỏ */
+@media (max-width: 480px) {
+  html, body {
+    /* giảm độ tương phản gradient để đỡ chói trên màn nhỏ */
+    background: radial-gradient(800px 600px at 60% 15%, var(--bg2), var(--bg1));
+  }
+
+  .stage {
+    padding: 16px;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 100%;
+    padding: 16px 14px 12px;
+    border-radius: 16px;
+    /* nhẹ hơn để không quá tối */
+    box-shadow: 0 8px 28px rgba(0,0,0,0.25), 0 0 50px rgba(var(--glow), 0.05);
+  }
+
+  .title {
+    font-size: 16px;
+    gap: 8px;
+  }
+
+  .circleBox {
+    padding: 10px 0 6px;
+  }
+
+  .circle {
+    /* thu gọn hợp lý trên màn nhỏ */
+    width: clamp(140px, 62vw, 220px);
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.06) inset,
+      0 0 40px rgba(var(--glow),0.12) inset,
+      0 0 50px rgba(var(--glow),0.12);
+  }
+
+  .pulse {
+    inset: -8px;
+    border-width: 1.5px;
+  }
+
+  .cue {
+    font-size: clamp(18px, 5.2vw, 22px);
+    padding: 0 4px;
+    min-height: 2em;
+  }
+
+  .controls {
+    /* xếp 1 cột cho dễ thao tác bằng ngón tay */
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .btn, select, .toggle {
+    padding: 12px 14px;         /* tăng tap target */
+    font-size: 15px;
+    border-radius: 14px;
+  }
+
+  .full {
+    grid-column: 1 / -1;
+  }
+
+  .hint {
+    font-size: 11.5px;
+    margin-top: 8px;
+  }
+
+  .footer {
+    font-size: 11.5px;
+    padding: 12px 0 18px;
+  }
+
+  /* Hạn chế số và kích thước hạt để mượt hơn */
+  .particle {
+    transform: scale(.85);
+    filter: blur(.8px);
+  }
+
+  .ringDot {
+    width: 8px; height: 8px;
+    box-shadow: 0 0 0 4px rgba(168,199,255,0.08);
+  }
+
+  .score {
+    font-size: 12.5px;
+  }
+}
+
+/* Điện thoại vừa đến tablet dọc */
+@media (min-width: 481px) and (max-width: 768px) {
+  .card {
+    width: min(640px, 94vw);
+    padding: 18px 16px 12px;
+  }
+
+  .circle {
+    width: clamp(180px, 48vw, 280px);
+  }
+
+  .controls {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .btn, select, .toggle {
+    padding: 12px 14px;
+  }
+}
+
+/* Tối ưu khả năng hiển thị vùng tai thỏ/safe-area trên iOS */
+@supports (padding: max(0px)) {
+  .stage {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Tôn trọng người dùng giảm chuyển động */
+@media (prefers-reduced-motion: reduce) {
+  .particle,
+  .pulse {
+    animation: none !important;
+  }
+}
+
+/* Cải thiện focus ring cho mobile (keyboard/assistive) */
+.btn:focus-visible,
+select:focus-visible,
+.toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(var(--glow), .25);
+  border-color: rgba(var(--glow), .45);
+}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="stage" id="stage">
+      <!-- floating particles for ambience -->
+      <div class="particle" style="--dur:22s; width:18px; height:18px; top:10%; left:10%"></div>
+      <div class="particle" style="--dur:26s; width:10px; height:10px; top:16%; right:12%"></div>
+      <div class="particle" style="--dur:20s; width:14px; height:14px; bottom:14%; left:12%"></div>
+      <div class="particle" style="--dur:24s; width:12px; height:12px; bottom:18%; right:14%"></div>
+
+      <div class="card">
+        <div class="title">🌙 Nhịp thở dịu êm</div>
+        <div class="circleBox">
+          <div class="circle" id="circle">
+            <div class="pulse"></div>
+            <div class="ringDot" id="dot"></div>
+          </div>
+        </div>
+        <div class="cue" id="cue">Hít vào…</div>
+        <div class="score" id="score"></div>
+        <div class="controls">
+          <div class="row">
+            <select id="pattern">
+              <option value="4-7-8">Mẫu 4–7–8 (siêu thư giãn)</option>
+              <option value="5-5-5">Mẫu 5–5–5 (cân bằng)</option>
+              <option value="4-4-4">Box 4–4–4–4</option>
+              <option value="3-3-3">Êm dịu 3–3–3</option>
+            </select>
+            <button class="btn" id="start">Bắt đầu</button>
+          </div>
+          <div class="row">
+            <button class="btn" id="pause">Tạm dừng</button>
+            <button class="btn" id="reset">Đặt lại</button>
+          </div>
+          <div class="row full">
+            <label class="toggle" style="display:flex; gap:8px; align-items:center; justify-content:center">
+              <input type="checkbox" id="sound" /> Âm chuông nhẹ
+            </label>
+          </div>
+        </div>
+        <div class="hint">Mẹo: Thả lỏng vai, đặt lưỡi chạm nhẹ vòm miệng. Thực hiện 4–8 chu kỳ rồi đi ngủ. ✨</div>
+      </div>
+    </div>
+    <div class="footer">Không đếm giờ — chỉ có nhịp thở của em. Nếu muốn, chạm vào vòng để “đi theo” nhịp.</div>
+  </div>
+
+  <script>
+    // Breathing patterns in seconds: [inhale, hold, exhale, hold]
+    const PATTERNS = {
+      "4-7-8": [4,7,8,0],
+      "5-5-5": [5,0,5,5],
+      "4-4-4": [4,4,4,4],
+      "3-3-3": [3,0,3,3]
+    };
+
+    const circle = document.getElementById('circle');
+    const cue = document.getElementById('cue');
+    const score = document.getElementById('score');
+    const dot = document.getElementById('dot');
+    const patternSel = document.getElementById('pattern');
+    const startBtn = document.getElementById('start');
+    const pauseBtn = document.getElementById('pause');
+    const resetBtn = document.getElementById('reset');
+    const soundToggle = document.getElementById('sound');
+
+    let running = false, paused = false;
+    let stepIdx = 0; // 0: inhale, 1: hold1, 2: exhale, 3: hold2
+    let t = 0, dur = 0, rafId = null, startedAt = 0, completed = 0;
+    let audioCtx, bellBuffer;
+
+    function initAudio() {
+      if (audioCtx) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    function bell() {
+      if (!soundToggle.checked) return;
+      try { initAudio(); } catch(e){ return; }
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = 'sine';
+      o.frequency.value = 660; // gentle chime
+      g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.08, audioCtx.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.35);
+      o.connect(g).connect(audioCtx.destination);
+      o.start();
+      o.stop(audioCtx.currentTime + 0.38);
+    }
+
+    function setCue(text) {
+      cue.textContent = text;
+    }
+
+    function setRingPosition(progress) {
+      const R = circle.clientWidth/2 + 6; // ringDot slightly outside
+      const angle = -Math.PI/2 + progress * 2*Math.PI; // start at top
+      const cx = circle.offsetLeft + circle.clientWidth/2;
+      const cy = circle.offsetTop + circle.clientHeight/2;
+      dot.style.left = (circle.clientWidth/2 + Math.cos(angle)* (circle.clientWidth/2 + 4) - 5) + 'px';
+      dot.style.top  = (circle.clientHeight/2 + Math.sin(angle)* (circle.clientHeight/2 + 4) - 5) + 'px';
+    }
+
+    function stepLabel(idx){
+      return ['Hít vào…','Giữ…','Thở ra…','Nghỉ…'][idx];
+    }
+
+    function updateCircleScale(p){
+      // p is 0..1 within current step
+      const isInhale = stepIdx === 0;
+      const isExhale = stepIdx === 2;
+      let scale = 1;
+      if (isInhale) scale = 0.9 + 0.2*p;
+      else if (isExhale) scale = 1.1 - 0.2*p;
+      else scale = 1.1; // holds at expanded
+      circle.style.transform = `scale(${scale})`;
+      circle.style.filter = `brightness(${1 + p*0.05})`;
+      // move ring dot around full circle over whole cycle
+    }
+
+    function totalDur() {
+      const [a,b,c,d] = PATTERNS[patternSel.value];
+      return a+b+c+d;
+    }
+
+    function stepDur(idx){
+      return PATTERNS[patternSel.value][idx];
+    }
+
+    function nextStep(){
+      stepIdx = (stepIdx + 1) % 4;
+      dur = stepDur(stepIdx);
+      t = 0; startedAt = performance.now();
+      setCue(stepLabel(stepIdx));
+      bell();
+      if (stepIdx === 0) {
+        // completed one full cycle when returning to inhale
+        completed++;
+        score.textContent = completed > 0 ? `Đã hoàn thành ${completed} chu kỳ` : '';
+      }
+    }
+
+    function animate(now){
+      if (!running || paused) return;
+      if (!startedAt) startedAt = now;
+      const dt = (now - startedAt) / 1000; // sec
+      t = dt;
+      const sd = dur || stepDur(stepIdx);
+      const p = sd > 0 ? Math.min(1, t / sd) : 1;
+      updateCircleScale(p);
+
+      // ring position goes around the circle according to progress through full pattern
+      const total = totalDur();
+      const elapsedInCycle = cycleElapsed() + p*sd;
+      setRingPosition((elapsedInCycle % total) / total);
+
+      if (p >= 1 - 1e-6) {
+        nextStep();
+      }
+      rafId = requestAnimationFrame(animate);
+    }
+
+    function cycleElapsed(){
+      // seconds elapsed before current step within pattern
+      let sum = 0;
+      for (let i=0;i<stepIdx;i++) sum += stepDur(i);
+      return sum;
+    }
+
+    function start(){
+      if (running && !paused) return;
+      running = true; paused = false;
+      if (dur === 0) { stepIdx = 0; dur = stepDur(0); setCue(stepLabel(0)); bell(); }
+      startedAt = performance.now();
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(animate);
+      try { if (soundToggle.checked) initAudio(); } catch(e){}
+    }
+
+    function pause(){ paused = true; cancelAnimationFrame(rafId); }
+
+    function reset(){
+      running = false; paused = false; cancelAnimationFrame(rafId);
+      stepIdx = 0; dur = stepDur(0); t = 0; completed = 0; score.textContent = '';
+      setCue('Hít vào…');
+      circle.style.transform = 'scale(1)';
+      setRingPosition(0);
+    }
+
+    startBtn.addEventListener('click', start);
+    pauseBtn.addEventListener('click', () => { paused ? start() : pause(); });
+    resetBtn.addEventListener('click', reset);
+    patternSel.addEventListener('change', () => { reset(); });
+    soundToggle.addEventListener('change', () => { if (soundToggle.checked) initAudio(); });
+
+    // Tap/click circle to advance cue gently (for người muốn tự điều khiển)
+    circle.addEventListener('click', () => {
+      if (!running) start();
+      else { nextStep(); startedAt = performance.now(); }
+      if (window.navigator.vibrate) navigator.vibrate(10);
+    });
+
+    // Initialize
+    reset();
+  </script>
+</body>
+</html>
